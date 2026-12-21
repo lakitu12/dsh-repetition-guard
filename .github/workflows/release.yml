@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check plugin sources
+        run: |
+          node --check index.js
+          node --check lib/detector.js
+          node -e "const p=require('./package.json'); if(p.name!=='dsh-repetition-guard') throw new Error('unexpected package name: '+p.name)"
+
+      - name: Build bundle archive
+        run: |
+          zip -r "dsh-repetition-guard-${GITHUB_REF_NAME}.zip" \
+            index.js lib cordis.patch.yml package.json icon.svg \
+            LICENSE README.md locale docs
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dsh-repetition-guard-*.zip
+          generate_release_notes: true

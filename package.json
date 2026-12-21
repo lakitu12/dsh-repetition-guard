@@ -1,0 +1,53 @@
+{
+  "name": "dsh-repetition-guard",
+  "version": "0.1.0",
+  "description": "Abort a model request when reasoning or visible text repeats the same output three times consecutively, and keep the looped attempt out of model context.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "repetition",
+    "loop-guard",
+    "reasoning"
+  ],
+  "license": "MIT",
+  "author": "lakitu12",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lakitu12/dsh-repetition-guard.git"
+  },
+  "homepage": "https://github.com/lakitu12/dsh-repetition-guard#readme",
+  "bugs": {
+    "url": "https://github.com/lakitu12/dsh-repetition-guard/issues"
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
