@@ -50,6 +50,27 @@ test('检测无换行的连续三次相同后缀', () => {
   assert.equal(hit?.unit, 'abc')
 })
 
+test('C++ mangled 名里的单字符连续参数编码不触发', () => {
+  const symbol = '符号 _Z18GameItem__GameItemffffffffP8GameItemjjjjjjjjj'
+  assert.equal(textHasRepetition(symbol, {}, 'reasoning'), null)
+  assert.equal(textHasRepetition('_ZN8GameItemC2E9kGameItemffffffff', {}, 'reasoning'), null)
+})
+
+test('分块流式输出 mangled 名时不误触发', () => {
+  const detector = new RepetitionDetector()
+  const pieces = ['推理中：', '_Z18GameItem', '__GameItemffff', 'ffffP8', 'GameItemjjjj', 'jjjjj']
+  for (const piece of pieces) {
+    assert.equal(detector.push({ type: 'reasoning-delta', index: 0, text: piece }), null)
+  }
+  assert.equal(detector.push({ type: 'finish' }), null)
+})
+
+test('含两种以上字符的后缀循环仍能命中', () => {
+  const hit = textHasRepetition('前缀 ababab', {}, 'text')
+  assert.equal(hit?.kind, 'suffix')
+  assert.equal(hit?.unit, 'ab')
+})
+
 test('两次重复和普通文本不触发', () => {
   assert.equal(textHasRepetition('ok\nok\n', {}, 'text'), null)
   assert.equal(textHasRepetition('hello world, this is normal output.', {}, 'text'), null)

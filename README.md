@@ -27,6 +27,7 @@ dsh plugin --profile web add link:/path/to/dsh-repetition-guard
 ## 功能
 
 - 包装 `llm/stream`，在 `reasoning-delta` 和 `text-delta` 中检测连续三行相同输出或无换行的连续三次相同后缀。
+- 后缀重复单元至少包含两种不同字符，不会把 C++ mangled 名里的 `ffffffff`、`jjjjjjjjj` 等单字符连续参数编码误判为复读。
 - 命中后发出错误 finish 并中止上游流；本次尝试只落为 `assistant/attempt`，不生成模型可见的 `assistant/message`。
 - 默认通过 `agent/request-error` 自动重试 1 次（可配置 `autoRetry`、`maxAutoRetries`），重试耗尽后本轮报错结束。
 - 兼容 `dsh-thinking-resume`：丢弃从含重复输出的 attempt 派生的续接消息。

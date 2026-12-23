@@ -8,6 +8,7 @@
 - 连续 `repeatThreshold` 个（默认 3 个）相同的非空行（每行去除首尾空白后比较；空行不打断计数）。
 - 或者：流尾出现某个单元连续 `repeatThreshold` 次，用于捕获无换行的短句/短语/词重复；单元长度限制在 `minUnitLength` 到 `maxUnitLength` 之间。
 - 单元必须包含至少一个 Unicode 字母（包含中文），避免缩进、分隔线、纯数字等误触发。
+- 后缀单元必须至少包含两种不同字符；单一字符连续重复（例如 C++ mangled 名 `_Z18GameItem__GameItemffffffffP8GameItemjjjjjjjjj` 里的 8 个 `f` 或 9 个 `j`）是合法的符号内容，不当作复读循环。行级重复仍按整行比较，不受此限制。
 
 ## 触发后的行为
 
