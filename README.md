@@ -1,6 +1,6 @@
 # dsh-repetition-guard
 
-DSH Host 插件：主请求的思考链或正文连续三次出现完全相同的输出时强制中断，并保持循环内容不进入模型上下文。
+DSH Host 插件：主请求的思考链或正文连续六次出现完全相同的输出时强制中断，并保持循环内容不进入模型上下文。
 
 ## 要求
 
@@ -26,7 +26,8 @@ dsh plugin --profile web add link:/path/to/dsh-repetition-guard
 
 ## 功能
 
-- 包装 `llm/stream`，在 `reasoning-delta` 和 `text-delta` 中检测连续三行相同输出或无换行的连续三次相同后缀。
+- 包装 `llm/stream`，在 `reasoning-delta` 和 `text-delta` 中检测连续六行相同输出或无换行的连续六次相同后缀。
+- 默认阈值容忍 `hahahahaha`（5 个 ha）这类正常表述，第 6 次重复才判循环。
 - 后缀重复单元至少包含两种不同字符，不会把 C++ mangled 名里的 `ffffffff`、`jjjjjjjjj` 等单字符连续参数编码误判为复读。
 - 命中后发出错误 finish 并中止上游流；本次尝试只落为 `assistant/attempt`，不生成模型可见的 `assistant/message`。
 - 默认通过 `agent/request-error` 自动重试 1 次（可配置 `autoRetry`、`maxAutoRetries`），重试耗尽后本轮报错结束。
@@ -39,7 +40,7 @@ dsh plugin --profile web add link:/path/to/dsh-repetition-guard
 ```yaml
 - id: repetition-guard
   config:
-    repeatThreshold: 3
+    repeatThreshold: 6
     minUnitLength: 2
     maxUnitLength: 500
     detectReasoning: true

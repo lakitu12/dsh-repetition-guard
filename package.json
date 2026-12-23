@@ -1,7 +1,7 @@
 {
   "name": "dsh-repetition-guard",
   "version": "0.1.0",
-  "description": "Abort a model request when reasoning or visible text repeats the same output three times consecutively, and keep the looped attempt out of model context.",
+  "description": "Abort a model request when reasoning or visible text repeats the same output six times consecutively, and keep the looped attempt out of model context.",
   "type": "module",
   "main": "./index.js",
   "exports": {

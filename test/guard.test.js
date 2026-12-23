@@ -26,28 +26,43 @@ function fakeContext(config = {}) {
   return listeners
 }
 
-test('检测连续三个相同的思考链行', () => {
+test('默认检测连续六个相同的思考链行', () => {
   const detector = new RepetitionDetector()
   const delta = text => ({ type: 'reasoning-delta', index: 0, text })
-  assert.equal(detector.push(delta('Let me check.\n')), null)
-  assert.equal(detector.push(delta('Let me check.\n')), null)
+  for (let i = 0; i < 5; i += 1) {
+    assert.equal(detector.push(delta('Let me check.\n')), null)
+  }
   const hit = detector.push(delta('Let me check.\n'))
   assert.equal(hit?.kind, 'line')
   assert.equal(hit?.channel, 'reasoning')
   assert.equal(hit?.unit, 'Let me check.')
-  assert.equal(hit?.count, 3)
+  assert.equal(hit?.count, 6)
 })
 
 test('空行不打断连续相同行计数', () => {
-  const hit = textHasRepetition('same line\n\nsame line\n\nsame line\n', {}, 'text')
+  const hit = textHasRepetition(Array(6).fill('same line\n\n').join(''), {}, 'text')
   assert.equal(hit?.kind, 'line')
   assert.equal(hit?.unit, 'same line')
 })
 
-test('检测无换行的连续三次相同后缀', () => {
-  const hit = textHasRepetition('前缀 abcabcabc', {}, 'text')
+test('检测无换行的连续六次相同后缀', () => {
+  const hit = textHasRepetition(`前缀 ${'abc'.repeat(6)}`, {}, 'text')
   assert.equal(hit?.kind, 'suffix')
   assert.equal(hit?.unit, 'abc')
+})
+
+test('默认阈值容忍 hahahahaha（5 个 ha），出现第 6 个才判循环', () => {
+  assert.equal(textHasRepetition('hahahahaha', {}, 'text'), null)
+  const hit = textHasRepetition('hahahahahaha', {}, 'text')
+  assert.equal(hit?.kind, 'suffix')
+  assert.equal(hit?.unit, 'ha')
+  assert.equal(hit?.count, 6)
+})
+
+test('repeatThreshold 可显式配置为 3', () => {
+  const hit = textHasRepetition('hahahaha', { repeatThreshold: 3 }, 'text')
+  assert.equal(hit?.kind, 'suffix')
+  assert.equal(hit?.unit, 'ha')
 })
 
 test('C++ mangled 名里的单字符连续参数编码不触发', () => {
@@ -66,7 +81,7 @@ test('分块流式输出 mangled 名时不误触发', () => {
 })
 
 test('含两种以上字符的后缀循环仍能命中', () => {
-  const hit = textHasRepetition('前缀 ababab', {}, 'text')
+  const hit = textHasRepetition(`前缀 ${'ab'.repeat(6)}`, {}, 'text')
   assert.equal(hit?.kind, 'suffix')
   assert.equal(hit?.unit, 'ab')
 })
@@ -82,21 +97,19 @@ test('只发 block-end 的适配器也能触发', () => {
   const hit = detector.push({
     type: 'block-end',
     index: 1,
-    block: { type: 'text', text: 'repeat me\nrepeat me\nrepeat me' },
+    block: { type: 'text', text: Array(6).fill('repeat me').join('\n') },
   })
   assert.equal(hit?.kind, 'line')
   assert.equal(hit?.channel, 'text')
 })
 
-test('llm/stream 包装器在第三次重复后中断并关闭上游', async () => {
+test('llm/stream 包装器在第六次重复后中断并关闭上游', async () => {
   const listeners = fakeContext()
   const handler = listeners.get('llm/stream')[0].callback
   let closed = false
   const upstreamChunks = [
     { type: 'block-start', index: 0, blockType: 'reasoning' },
-    { type: 'reasoning-delta', index: 0, text: 'Let me.\n' },
-    { type: 'reasoning-delta', index: 0, text: 'Let me.\n' },
-    { type: 'reasoning-delta', index: 0, text: 'Let me.\n' },
+    ...Array.from({ length: 6 }, () => ({ type: 'reasoning-delta', index: 0, text: 'Let me.\n' })),
     { type: 'finish', reason: { kind: 'stop' } },
   ]
   const upstream = (async function* () {
@@ -110,12 +123,12 @@ test('llm/stream 包装器在第三次重复后中断并关闭上游', async () 
   const received = []
   for await (const chunk of guarded) received.push(chunk)
   // 触发块也被交给循环记录，供后续识别和过滤续接消息。
-  assert.equal(received.length, 5)
+  assert.equal(received.length, 8)
   const terminal = received.at(-1)
   assert.equal(terminal.type, 'finish')
   assert.equal(terminal.reason.kind, 'error')
   assert.equal(terminal.reason.failure.code, 'REPETITION_LOOP')
-  assert.match(terminal.reason.failure.message, /检测到思考链连续 3 次完全相同输出/)
+  assert.match(terminal.reason.failure.message, /检测到思考链连续 6 次完全相同输出/)
   assert.equal(closed, true)
 })
 
@@ -124,7 +137,7 @@ test('触发在网关 finish 块上时不重复发出 finish', async () => {
   const handler = listeners.get('llm/stream')[0].callback
   const upstreamChunks = [
     { type: 'block-start', index: 0, blockType: 'text' },
-    { type: 'text-delta', index: 0, text: 'AA\nAA\nAA' },
+    { type: 'text-delta', index: 0, text: Array(6).fill('AA').join('\n') },
     { type: 'finish', reason: { kind: 'stop' } },
   ]
   const upstream = (async function* () {
@@ -144,6 +157,9 @@ test('正常流完整透传', async () => {
   const handler = listeners.get('llm/stream')[0].callback
   const upstreamChunks = [
     { type: 'block-start', index: 0, blockType: 'text' },
+    { type: 'text-delta', index: 0, text: 'hello\n' },
+    { type: 'text-delta', index: 0, text: 'hello\n' },
+    { type: 'text-delta', index: 0, text: 'hello\n' },
     { type: 'text-delta', index: 0, text: 'hello\n' },
     { type: 'text-delta', index: 0, text: 'hello\n' },
     { type: 'text-delta', index: 0, text: 'world\n' },
@@ -175,7 +191,7 @@ test('pre-step 过滤来自循环 attempt 的 thinking-resume 续接消息', asy
         time0: 0,
         index: 0,
         dt: [],
-        texts: ['Let me.\n', 'Let me.\n', 'Let me.\n'],
+        texts: Array(6).fill('Let me.\n'),
       }],
     },
   }
@@ -232,7 +248,7 @@ test('历史 stream 重复判定', () => {
     {
       type: 'text-chunks',
       index: 0,
-      texts: ['abcabcabc'],
+      texts: ['abc'.repeat(6)],
     },
   ])
   assert.equal(hit?.kind, 'suffix')

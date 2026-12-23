@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Repetition guard",
-    "description": "Aborts a model request when reasoning or visible text repeats the same output three times consecutively, and keeps the looped attempt out of model context.",
+    "description": "Aborts a model request when reasoning or visible text repeats the same output six times consecutively, and keeps the looped attempt out of model context.",
     "detail": "docs/DETAIL.md"
   }
 }

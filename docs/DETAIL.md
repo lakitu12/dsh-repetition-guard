@@ -1,14 +1,15 @@
 # 重复输出守卫（dsh-repetition-guard）
 
-检测模型主请求的思考链（`reasoning-delta`）和正文（`text-delta`），在连续出现三次完全相同的输出时强制中断请求，并保证这次循环输出不会作为 `assistant/message` 进入模型上下文。
+检测模型主请求的思考链（`reasoning-delta`）和正文（`text-delta`），在连续出现六次完全相同的输出时强制中断请求，并保证这次循环输出不会作为 `assistant/message` 进入模型上下文。
 
 ## 判定规则
 
 - 对 reasoning 和 text 两个通道分别跟踪，支持多个 block index。
-- 连续 `repeatThreshold` 个（默认 3 个）相同的非空行（每行去除首尾空白后比较；空行不打断计数）。
+- 连续 `repeatThreshold` 个（默认 6 个）相同的非空行（每行去除首尾空白后比较；空行不打断计数）。
 - 或者：流尾出现某个单元连续 `repeatThreshold` 次，用于捕获无换行的短句/短语/词重复；单元长度限制在 `minUnitLength` 到 `maxUnitLength` 之间。
 - 单元必须包含至少一个 Unicode 字母（包含中文），避免缩进、分隔线、纯数字等误触发。
 - 后缀单元必须至少包含两种不同字符；单一字符连续重复（例如 C++ mangled 名 `_Z18GameItem__GameItemffffffffP8GameItemjjjjjjjjj` 里的 8 个 `f` 或 9 个 `j`）是合法的符号内容，不当作复读循环。行级重复仍按整行比较，不受此限制。
+- 默认阈值取 6：`hahahahaha`（5 个 `ha`）这类正常表述不触发，出现第 6 个 `ha` 才判循环。
 
 ## 触发后的行为
 
@@ -25,7 +26,7 @@
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `repeatThreshold` | `3` | 连续相同次数，整数 2–20 |
+| `repeatThreshold` | `6` | 连续相同次数，整数 2–20 |
 | `minUnitLength` | `2` | 参与判定的最小单元长度，整数 1–200 |
 | `maxUnitLength` | `500` | 后缀重复检测的最大单元长度，整数，必须不小于 `minUnitLength` |
 | `detectReasoning` | `true` | 是否检测思考链 |
