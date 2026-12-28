@@ -16,8 +16,8 @@
 1. 把触发块照常交给循环记录后发出错误 `finish`（`code = REPETITION_LOOP`），终止本次请求。
 2. `llm/stream` 包装器的 `finally` 关闭上游流，适配器随之中止 HTTP 请求。
 3. 这次请求只落为 `assistant/attempt`（仅日志/回放），不会生成 `assistant/message`，因此重复内容不进入后续请求上下文。
-4. 默认自动重试 1 次：`agent/request-error` 拦截 `REPETITION_LOOP` 并返回重试决策，AgentLoop 在同一个 turn/step 重新发送请求，重复内容仍不在上下文里。达到 `maxAutoRetries` 上限后以错误结束本轮。
-5. 重试判断由本插件的 `agent/request-error` 前置监听器独占：对 `REPETITION_LOOP` 不调用 `next()`，因此 `dsh-thinking-resume` 不会立即把失败 attempt 续接回上下文，`dsh-llm-retry` 也不会再次放大重试。
+4. 默认自动重试 1 次：`agent/request-finish` 拦截 `REPETITION_LOOP` 并返回重试决策，AgentLoop 在同一个 turn/step 重新发送请求，重复内容仍不在上下文里。达到 `maxAutoRetries` 上限后以错误结束本轮。
+5. 重试判断由本插件的 `agent/request-finish` 前置监听器独占：对 `REPETITION_LOOP` 不调用 `next()`，因此 `dsh-thinking-resume` 不会立即把失败 attempt 续接回上下文，`dsh-llm-retry` 也不会再次放大重试。
 6. 与 `dsh-thinking-resume` 共存：如果下一轮它把包含重复输出的 `assistant/attempt` 作为续接消息注入，`agent/pre-step` 外层过滤器会识别 `source.tag = thinking-resume` 且对应 attempt 含有重复输出的消息并丢弃。
 
 ## 配置

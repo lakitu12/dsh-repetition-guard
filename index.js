@@ -8,7 +8,7 @@
  *   本次请求；上游异步生成器在 finally 中被关闭，适配器随之中止 HTTP 流。
  * - 因为请求以错误 finish 结束，AgentLoop 只落 `assistant/attempt`（不出现在
  *   deriveMessages 的模型上下文里），重复内容不会成为 assistant/message。
- * - `agent/request-error` 拦截 REPETITION_LOOP，按配置自动重试（默认 1 次）；
+ * - `agent/request-finish` 拦截 REPETITION_LOOP，按配置自动重试（默认 1 次）；
  *   重试耗尽后不调用 next()，跳过 thinking-resume 与 llm-retry 的处理。
  * - 如果 dsh-thinking-resume 在下一轮把含有重复的 attempt 作为续接消息
  *   注入，本插件在 `agent/pre-step` 外层检测并丢弃该消息，防止循环内容
@@ -148,9 +148,13 @@ export function apply(ctx, config) {
     }
   }, { prepend: true })
 
-  ctx.on('agent/request-error', async (payload, next) => {
+  ctx.on('agent/request-finish', async (payload, next) => {
     try {
-      const { agent, turn, step, failure } = payload ?? {}
+      // request-finish 在每次尝试结束时派发；只有 error/aborted 携带 failure。
+      const reason = payload?.reason
+      if (reason?.kind !== 'error' && reason?.kind !== 'aborted') return next()
+      const { agent, turn, step } = payload ?? {}
+      const failure = reason.failure
       if (failure?.code !== 'REPETITION_LOOP') return next()
       if (options.autoRetry && options.maxAutoRetries > 0) {
         const key = `${String(agent?.id ?? '')}:${Number(turn)}:${Number(step)}`
@@ -167,7 +171,7 @@ export function apply(ctx, config) {
       // 上下文，或让其他重试器继续放大请求。
       return undefined
     } catch (error) {
-      log(ctx, 'warn', `request-error 处理失败：${String(error)}`)
+      log(ctx, 'warn', `request-finish 处理失败：${String(error)}`)
       return undefined
     }
   }, { prepend: true })

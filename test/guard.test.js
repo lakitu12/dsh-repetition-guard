@@ -257,14 +257,14 @@ test('历史 stream 重复判定', () => {
 
 test('REPETITION_LOOP 默认自动重试一次，且跳过下游监听器', async () => {
   const listeners = fakeContext()
-  const requestError = listeners.get('agent/request-error')[0]
+  const requestError = listeners.get('agent/request-finish')[0]
   assert.equal(requestError.options?.prepend, true)
   let nextCalls = 0
   const payload = {
     agent: { id: 's1' },
     turn: 2,
     step: 1,
-    failure: { code: 'REPETITION_LOOP', message: 'loop' },
+    reason: { kind: 'error', failure: { code: 'REPETITION_LOOP', message: 'loop' } },
   }
   const first = await requestError.callback(payload, async () => {
     nextCalls += 1
@@ -279,7 +279,7 @@ test('REPETITION_LOOP 默认自动重试一次，且跳过下游监听器', asyn
   assert.equal(second, undefined)
   assert.equal(nextCalls, 0)
   const other = await requestError.callback(
-    { ...payload, failure: { code: 'TRANSPORT', message: 'x' } },
+    { ...payload, reason: { kind: 'error', failure: { code: 'TRANSPORT', message: 'x' } } },
     async () => {
       nextCalls += 1
       return { kind: 'retry' }
@@ -291,10 +291,10 @@ test('REPETITION_LOOP 默认自动重试一次，且跳过下游监听器', asyn
 
 test('autoRetry=false 时不重试且跳过下游监听器', async () => {
   const listeners = fakeContext({ autoRetry: false })
-  const requestError = listeners.get('agent/request-error')[0].callback
+  const requestError = listeners.get('agent/request-finish')[0].callback
   let nextCalls = 0
   const result = await requestError(
-    { agent: { id: 's1' }, turn: 1, step: 1, failure: { code: 'REPETITION_LOOP', message: 'loop' } },
+    { agent: { id: 's1' }, turn: 1, step: 1, reason: { kind: 'error', failure: { code: 'REPETITION_LOOP', message: 'loop' } } },
     async () => {
       nextCalls += 1
       return { kind: 'retry' }
