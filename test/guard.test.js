@@ -86,6 +86,36 @@ test('含两种以上字符的后缀循环仍能命中', () => {
   assert.equal(hit?.unit, 'ab')
 })
 
+test('printf 格式串连续 %02x 不触发后缀循环', () => {
+  const full = `logf("BLEND obj=%s b=${'%02x'.repeat(8)}", x)`
+  assert.equal(textHasRepetition(full, {}, 'reasoning'), null)
+  // 流在格式串中途截断或从不同相位开始重复时也不触发。
+  for (const unit of ['%02x', 'x%02', '02x%']) {
+    assert.equal(textHasRepetition(`logf("... b=${unit.repeat(6)}`, {}, 'reasoning'), null, unit)
+  }
+})
+
+test('流式分块输出 printf 格式串时不误触发', () => {
+  const detector = new RepetitionDetector()
+  const pieces = [
+    'BLEND 格式串：logf("BLEND obj=%s b=',
+    '%02x%02x',
+    '%02x%02x',
+    '%02x%02x',
+    '%02x%02',
+  ]
+  for (const piece of pieces) {
+    assert.equal(detector.push({ type: 'reasoning-delta', index: 0, text: piece }), null, piece)
+  }
+  assert.equal(detector.push({ type: 'finish' }), null)
+})
+
+test('含格式占位符的真实复读仍然命中', () => {
+  const hit = textHasRepetition('值 %02x 继续'.repeat(6), {}, 'reasoning')
+  assert.equal(hit?.kind, 'suffix')
+  assert.equal(hit?.unit, '值 %02x 继续')
+})
+
 test('两次重复和普通文本不触发', () => {
   assert.equal(textHasRepetition('ok\nok\n', {}, 'text'), null)
   assert.equal(textHasRepetition('hello world, this is normal output.', {}, 'text'), null)
